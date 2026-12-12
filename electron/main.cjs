@@ -33,12 +33,17 @@ ipcMain.handle('codigo:list', async (_, idNumero) => {
   const [rows] = await pool.query('SELECT * FROM programas_codigo WHERE id_numero=?', [idNumero]);
   return rows;
 });
-ipcMain.handle('trabajos:list', async (_, idNumero) => {
+// Lista los trabajos de UN programa (código) con sus herramientas
+ipcMain.handle('trabajos:list', async (_, idNumero, programaId) => {
+  const params = [idNumero];
+  let filtroPrograma = '';
+  if (programaId != null) { filtroPrograma = 'AND t.programa_id = ?'; params.push(programaId); }
   const [rows] = await pool.query(
-    `SELECT t.*, th.herramienta_codigo, th.rol
+    `SELECT t.*, th.id AS th_id, th.herramienta_codigo, th.rol
        FROM trabajos t
        LEFT JOIN trabajo_herramientas th ON th.trabajo_id = t.id
-      WHERE t.id_numero=? ORDER BY t.categoria, t.orden, th.id`, [idNumero]);
+      WHERE t.id_numero=? ${filtroPrograma}
+      ORDER BY t.categoria, t.orden, th.id`, params);
 
   // Descripción de cada herramienta, tomada del catálogo
   const codigos = [...new Set(rows.map(r => r.herramienta_codigo).filter(Boolean))];
@@ -50,22 +55,59 @@ ipcMain.handle('trabajos:list', async (_, idNumero) => {
   }
   return rows;
 });
-ipcMain.handle('trabajos:crear', async (_, { idNumero, categoria, programaId, lineaInicio, lineaFin, herramientas }) => {
+
+// Devuelve "DESBASTE 1" si las líneas chocan con otro trabajo del mismo programa
+async function trabajoEnConflicto(conn, programaId, ini, fin, excluirId = 0) {
+  const [r] = await conn.query(
+    `SELECT categoria, orden FROM trabajos
+      WHERE programa_id = ? AND id <> ? AND linea_inicio IS NOT NULL
+        AND linea_inicio <= ? AND linea_fin >= ? LIMIT 1`,
+    [programaId, excluirId, fin, ini]);
+  return r[0] ? `${r[0].categoria} ${r[0].orden}` : null;
+}
+
+ipcMain.handle('trabajos:crear', async (_, { idNumero, programaId, categoria, lineaInicio, lineaFin, herramientas }) => {
+  if (!programaId) throw new Error('Elige primero el programa (código) al que pertenece el trabajo');
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    if (lineaInicio != null) {
+      const choque = await trabajoEnConflicto(conn, programaId, lineaInicio, lineaFin);
+      if (choque) throw new Error(`Esas líneas ya pertenecen a ${choque}`);
+    }
+    // El número de orden se cuenta dentro de ESE programa (DESBASTE 1, 2… por código)
     const [[{ sig }]] = await conn.query(
-      'SELECT COALESCE(MAX(orden),0)+1 AS sig FROM trabajos WHERE id_numero=? AND categoria=?',
-      [idNumero, categoria]);
+      'SELECT COALESCE(MAX(orden),0)+1 AS sig FROM trabajos WHERE programa_id=? AND categoria=?',
+      [programaId, categoria]);
     const [r] = await conn.query(
       'INSERT INTO trabajos (id_numero,categoria,orden,programa_id,linea_inicio,linea_fin) VALUES (?,?,?,?,?,?)',
-      [idNumero, categoria, sig, programaId ?? null, lineaInicio ?? null, lineaFin ?? null]);
+      [idNumero, categoria, sig, programaId, lineaInicio ?? null, lineaFin ?? null]);
     for (const h of herramientas ?? [])
       await conn.query('INSERT INTO trabajo_herramientas (trabajo_id,herramienta_codigo,rol) VALUES (?,?,?)',
         [r.insertId, h.codigo, h.rol]);
     await conn.commit();
     return { id: r.insertId, orden: sig };
   } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+});
+
+// Asigna (o mueve) un rango de líneas de código a un trabajo que ya existe
+ipcMain.handle('trabajos:asignarCodigo', async (_, { trabajoId, lineaInicio, lineaFin }) => {
+  const [t] = await pool.query('SELECT programa_id FROM trabajos WHERE id=?', [trabajoId]);
+  if (!t.length || !t[0].programa_id) throw new Error('El trabajo no pertenece a ningún programa');
+  const choque = await trabajoEnConflicto(pool, t[0].programa_id, lineaInicio, lineaFin, trabajoId);
+  if (choque) throw new Error(`Esas líneas ya pertenecen a ${choque}`);
+  await pool.query('UPDATE trabajos SET linea_inicio=?, linea_fin=? WHERE id=?', [lineaInicio, lineaFin, trabajoId]);
+  return true;
+});
+
+ipcMain.handle('trabajos:eliminar', async (_, trabajoId) => {
+  await pool.query('DELETE FROM trabajo_herramientas WHERE trabajo_id=?', [trabajoId]);
+  await pool.query('DELETE FROM trabajos WHERE id=?', [trabajoId]);
+  return true;
+});
+ipcMain.handle('trabajos:quitarHerramienta', async (_, thId) => {
+  await pool.query('DELETE FROM trabajo_herramientas WHERE id=?', [thId]);
+  return true;
 });
 
 ipcMain.handle('herramientas:buscar', async (_, texto) => {

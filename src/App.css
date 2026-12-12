@@ -44,6 +44,7 @@
 .line > span:nth-child(2) { white-space: pre; flex: 1; }
 .line.asignada { background: rgba(128, 117, 255, .14); border-left-color: var(--secundario); }
 .line.sel { background: rgba(99, 32, 238, .45); border-left-color: var(--acento); }
+.line.activa { background: rgba(118, 231, 205, .2); border-left-color: var(--acento); }
 .line em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--acento); align-self: center; }
 .assign-bar { position: sticky; bottom: 0; margin-top: 12px; display: flex; gap: 12px; align-items: center; background: var(--fondo); border: 1px solid var(--primario); border-radius: 12px; padding: 10px 14px; }
 .assign-bar select { background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; }
@@ -81,3 +82,20 @@
 .origen { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--suave); }
 .origen b { color: var(--acento); }
 .input.modelo { width: 130px; color: var(--acento); font-weight: 600; }
+
+/* Trabajos: activo iluminado, herramientas debajo */
+.btn.mini { padding: 2px 9px; font-size: 12px; border-radius: 8px; }
+.lateral-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.lateral-cab h3 { margin: 0; }
+.lateral .trabajo { cursor: pointer; padding: 10px; margin: 0 -10px; border-radius: 10px; border: 1px solid transparent; gap: 2px; }
+.lateral .trabajo:hover { background: var(--panel); }
+.lateral .trabajo.activo { background: rgba(99, 32, 238, .25); border-color: var(--primario); box-shadow: 0 0 12px rgba(99, 32, 238, .35); }
+.trabajo-cab { display: flex; justify-content: space-between; align-items: center; }
+.herr-lista { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borde); }
+.herr-lista .btn.mini { align-self: flex-start; margin-top: 6px; }
+.herr-fila .btn.mini { margin-left: auto; }
+.trabajo-card.destino { border-color: var(--acento); box-shadow: 0 0 10px rgba(118, 231, 205, .25); }
+.trabajo-card .btn.mini { margin-top: 8px; }
+.trabajo-card header .btn.mini { margin: 0; }
+.assign-bar span { color: var(--acento); font-weight: 600; }
+.assign-bar .cancelar { background: transparent; border: 1px solid var(--borde); }

@@ -3,12 +3,12 @@ export function agruparTrabajos(filas) {
   const mapa = new Map();
   for (const f of filas) {
     if (!mapa.has(f.id)) {
-      const { herramienta_codigo, herramienta_nombre, rol, ...t } = f;
+      const { th_id, herramienta_codigo, herramienta_nombre, rol, ...t } = f;
       mapa.set(f.id, { ...t, herramientas: [] });
     }
     if (f.herramienta_codigo) {
       mapa.get(f.id).herramientas.push({
-        codigo: f.herramienta_codigo, nombre: f.herramienta_nombre, rol: f.rol,
+        thId: f.th_id, codigo: f.herramienta_codigo, nombre: f.herramienta_nombre, rol: f.rol,
       });
     }
   }
@@ -17,3 +17,7 @@ export function agruparTrabajos(filas) {
 
 export const CATEGORIAS = ['DESBASTE', 'ACABADO', 'RANURADO', 'ROSCADO', 'BARRENADO', 'MACHUELEADO', 'CHAFLAN'];
 export const ROLES = ['CONO', 'BARRA', 'INSERTO', 'HERRAMIENTA', 'ENDMILL', 'BROCA', 'MACHUELO', 'ESPECIAL'];
+
+// Quita el prefijo "Error invoking remote method…" que agrega Electron a los errores
+export const mensajeError = (e) =>
+  String(e?.message ?? e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
