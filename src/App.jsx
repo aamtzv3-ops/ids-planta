@@ -1,122 +1,80 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState, useCallback } from 'react';
+import IdTree from './components/IdTree';
+import CodigoVista from './components/CodigoVista';
+import ToolSheet from './components/ToolSheet';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [ids, setIds] = useState([]);
+  const [filtro, setFiltro] = useState('');
+  const [error, setError] = useState(null);
+  const [actual, setActual] = useState(null); // { id, vista: 'codigo' | 'ficha' }
+  const [creando, setCreando] = useState(false);
+  const [nuevo, setNuevo] = useState({ numero: '', nombre: '' });
+
+  const cargar = useCallback(async () => {
+    if (!window.api) {
+      setError('No se encontró la conexión con Electron. Abre el programa con "npm run dev", no desde el navegador.');
+      return;
+    }
+    try { setIds(await window.api.listIds()); setError(null); }
+    catch (e) { setError('No se pudo leer la base de datos: ' + e.message); }
+  }, []);
+
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const crearId = async () => {
+    const numero = parseInt(nuevo.numero, 10);
+    if (!numero || !nuevo.nombre.trim()) return;
+    try {
+      await window.api.crearId({ numero, nombre: nuevo.nombre.trim() });
+      setNuevo({ numero: '', nombre: '' }); setCreando(false); cargar();
+    } catch (e) { setError('No se pudo crear el ID: ' + e.message); }
+  };
+
+  const visibles = ids.filter(i =>
+    `${i.id_numero} ${i.nombre}`.toLowerCase().includes(filtro.toLowerCase()));
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app">
+      <header className="topbar">
+        <h1>IDs <span>Planta</span></h1>
+        {actual ? (
+          <nav className="crumbs">
+            <button className="btn ghost" onClick={() => setActual(null)}>← Árbol de IDs</button>
+            <strong>ID {actual.id.id_numero}</strong>
+            <span>{actual.id.nombre}</span>
+            <span className="chip">{actual.vista === 'codigo' ? 'Código' : 'Ficha de herramentación'}</span>
+          </nav>
+        ) : (
+          <div className="tools">
+            <input className="input" placeholder="Buscar ID o nombre…" value={filtro}
+                   onChange={e => setFiltro(e.target.value)} />
+            <button className="btn primary" onClick={() => setCreando(v => !v)}>＋ Nuevo ID</button>
+          </div>
+        )}
+      </header>
 
-      <div className="ticks"></div>
+      {error && <div className="alerta">{error}</div>}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <main className="contenido">
+        {!actual && creando && (
+          <div className="panel form-inline">
+            <input className="input" placeholder="Número (2009)" value={nuevo.numero}
+                   onChange={e => setNuevo({ ...nuevo, numero: e.target.value })} />
+            <input className="input grande" placeholder='Nombre (Mach 2" Valve Body Generation 2 NP 122026)'
+                   value={nuevo.nombre} onChange={e => setNuevo({ ...nuevo, nombre: e.target.value })} />
+            <button className="btn accent" onClick={crearId}>Guardar</button>
+          </div>
+        )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {!actual && (visibles.length
+          ? <IdTree ids={visibles} onOpen={(id, vista) => setActual({ id, vista })} />
+          : !error && <p className="vacio">No hay IDs todavía. Usa "＋ Nuevo ID" para crear el primero.</p>)}
+
+        {actual?.vista === 'codigo' && <CodigoVista id={actual.id} />}
+        {actual?.vista === 'ficha' && <ToolSheet id={actual.id} />}
+      </main>
+    </div>
+  );
 }
-
-export default App

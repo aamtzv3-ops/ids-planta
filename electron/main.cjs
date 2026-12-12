@@ -31,9 +31,11 @@ ipcMain.handle('codigo:list', async (_, idNumero) => {
 });
 ipcMain.handle('trabajos:list', async (_, idNumero) => {
   const [rows] = await pool.query(
-    `SELECT t.*, th.herramienta_codigo, th.rol
-       FROM trabajos t LEFT JOIN trabajo_herramientas th ON th.trabajo_id = t.id
-      WHERE t.id_numero=? ORDER BY t.categoria, t.orden`, [idNumero]);
+    `SELECT t.*, th.herramienta_codigo, th.rol, c.nombre AS herramienta_nombre
+       FROM trabajos t
+       LEFT JOIN trabajo_herramientas th ON th.trabajo_id = t.id
+       LEFT JOIN catalogo_herramientas c ON c.codigo = th.herramienta_codigo
+      WHERE t.id_numero=? ORDER BY t.categoria, t.orden, th.id`, [idNumero]);
   return rows;
 });
 ipcMain.handle('trabajos:crear', async (_, { idNumero, categoria, programaId, lineaInicio, lineaFin, herramientas }) => {
@@ -59,4 +61,21 @@ ipcMain.handle('herramientas:buscar', async (_, texto) => {
     'SELECT codigo, nombre FROM catalogo_herramientas WHERE codigo LIKE ? OR nombre LIKE ? LIMIT 50',
     [`%${texto}%`, `%${texto}%`]);
   return rows;
+});
+
+ipcMain.handle('ids:crear', async (_, { numero, nombre }) => {
+  await pool.query('INSERT INTO ids (id_numero, nombre) VALUES (?,?)', [numero, nombre]);
+  return true;
+});
+ipcMain.handle('codigo:crear', async (_, { idNumero, nombre, tipo, contenido }) => {
+  const [r] = await pool.query(
+    'INSERT INTO programas_codigo (id_numero,nombre,maquina_tipo,contenido) VALUES (?,?,?,?)',
+    [idNumero, nombre, tipo, contenido]);
+  return r.insertId;
+});
+ipcMain.handle('trabajos:agregarHerramientas', async (_, { trabajoId, herramientas }) => {
+  for (const h of herramientas)
+    await pool.query('INSERT INTO trabajo_herramientas (trabajo_id,herramienta_codigo,rol) VALUES (?,?,?)',
+      [trabajoId, h.codigo, h.rol]);
+  return true;
 });
