@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('api', {
   crearId: (d) => ipcRenderer.invoke('ids:crear', d),
   crearCodigo: (d) => ipcRenderer.invoke('codigo:crear', d),
   agregarHerramientas: (d) => ipcRenderer.invoke('trabajos:agregarHerramientas', d),
+  listMaquinas: () => ipcRenderer.invoke('maquinas:list'),
   buscarHerramientas: (t) => ipcRenderer.invoke('herramientas:buscar', t),
 });

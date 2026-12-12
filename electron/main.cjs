@@ -3,6 +3,10 @@ const path = require('path');
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
+// Nombres de las tablas existentes en la base de datos (cámbialos aquí si difieren)
+const TABLA_CATALOGO = 'catalogoherramientas'; // columnas: Codigo, Descripcion
+const TABLA_MAQUINAS = 'maquinas';             // columnas: Maquina, TipoMaquina
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -31,11 +35,19 @@ ipcMain.handle('codigo:list', async (_, idNumero) => {
 });
 ipcMain.handle('trabajos:list', async (_, idNumero) => {
   const [rows] = await pool.query(
-    `SELECT t.*, th.herramienta_codigo, th.rol, c.nombre AS herramienta_nombre
+    `SELECT t.*, th.herramienta_codigo, th.rol
        FROM trabajos t
        LEFT JOIN trabajo_herramientas th ON th.trabajo_id = t.id
-       LEFT JOIN catalogo_herramientas c ON c.codigo = th.herramienta_codigo
       WHERE t.id_numero=? ORDER BY t.categoria, t.orden, th.id`, [idNumero]);
+
+  // Descripción de cada herramienta, tomada del catálogo
+  const codigos = [...new Set(rows.map(r => r.herramienta_codigo).filter(Boolean))];
+  if (codigos.length) {
+    const [cat] = await pool.query(
+      `SELECT Codigo, Descripcion FROM ${TABLA_CATALOGO} WHERE Codigo IN (?)`, [codigos]);
+    const nombres = new Map(cat.map(c => [String(c.Codigo).trim(), String(c.Descripcion).trim()]));
+    for (const r of rows) r.herramienta_nombre = nombres.get(String(r.herramienta_codigo ?? '').trim()) ?? null;
+  }
   return rows;
 });
 ipcMain.handle('trabajos:crear', async (_, { idNumero, categoria, programaId, lineaInicio, lineaFin, herramientas }) => {
@@ -57,22 +69,41 @@ ipcMain.handle('trabajos:crear', async (_, { idNumero, categoria, programaId, li
 });
 
 ipcMain.handle('herramientas:buscar', async (_, texto) => {
+  const palabras = String(texto).trim().split(/\s+/).filter(Boolean).slice(0, 6);
+  if (!palabras.length) return [];
+  // Cada palabra debe aparecer en el código o en la descripción (ej. "broca 8.5 carburo")
+  const filtro = palabras.map(() => '(Codigo LIKE ? OR Descripcion LIKE ?)').join(' AND ');
+  const params = palabras.flatMap(p => [`%${p}%`, `%${p}%`]);
   const [rows] = await pool.query(
-    'SELECT codigo, nombre FROM catalogo_herramientas WHERE codigo LIKE ? OR nombre LIKE ? LIMIT 50',
-    [`%${texto}%`, `%${texto}%`]);
+    `SELECT Codigo AS codigo, TRIM(Descripcion) AS nombre FROM ${TABLA_CATALOGO}
+      WHERE ${filtro} ORDER BY Codigo LIMIT 60`, params);
   return rows;
 });
+
+// Máquinas registradas (para elegir en qué máquina se hizo el programa)
+ipcMain.handle('maquinas:list', async () => {
+  const [rows] = await pool.query(
+    `SELECT Maquina AS maquina, TipoMaquina AS modelo FROM ${TABLA_MAQUINAS}
+      ORDER BY CAST(Maquina AS UNSIGNED), Maquina`);
+  return rows;
+});
+
 
 ipcMain.handle('ids:crear', async (_, { numero, nombre }) => {
   await pool.query('INSERT INTO ids (id_numero, nombre) VALUES (?,?)', [numero, nombre]);
   return true;
 });
-ipcMain.handle('codigo:crear', async (_, { idNumero, nombre, tipo, contenido }) => {
+ipcMain.handle('codigo:crear', async (_, { idNumero, nombre, tipo, maquina, contenido }) => {
+  const [m] = await pool.query(
+    `SELECT TipoMaquina FROM ${TABLA_MAQUINAS} WHERE Maquina = ?`, [maquina]);
+  if (!m.length) throw new Error('La máquina "' + maquina + '" no existe en la base de datos');
   const [r] = await pool.query(
-    'INSERT INTO programas_codigo (id_numero,nombre,maquina_tipo,contenido) VALUES (?,?,?,?)',
-    [idNumero, nombre, tipo, contenido]);
+    `INSERT INTO programas_codigo (id_numero,nombre,maquina_tipo,maquina,maquina_modelo,contenido)
+     VALUES (?,?,?,?,?,?)`,
+    [idNumero, nombre, tipo, maquina, m[0].TipoMaquina, contenido]);
   return r.insertId;
 });
+
 ipcMain.handle('trabajos:agregarHerramientas', async (_, { trabajoId, herramientas }) => {
   for (const h of herramientas)
     await pool.query('INSERT INTO trabajo_herramientas (trabajo_id,herramienta_codigo,rol) VALUES (?,?,?)',

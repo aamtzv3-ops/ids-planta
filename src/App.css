@@ -76,3 +76,8 @@
 .herr-fila small { color: var(--suave); }
 
 @media (max-width: 1000px) { .vista-codigo, .vista-ficha { grid-template-columns: 1fr; } }
+
+/* Máquina de origen del programa */
+.origen { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--suave); }
+.origen b { color: var(--acento); }
+.input.modelo { width: 130px; color: var(--acento); font-weight: 600; }
