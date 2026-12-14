@@ -38,7 +38,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <h1>IDs <span>Planta</span></h1>
+        <h1>IDs <span>Info</span></h1>
         {actual ? (
           <nav className="crumbs">
             <button className="btn ghost" onClick={() => setActual(null)}>← Árbol de IDs</button>

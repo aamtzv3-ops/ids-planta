@@ -6,7 +6,7 @@ function adivinarRol(nombre = '') {
   const n = nombre.toUpperCase();
   if (n.includes('CONO')) return 'CONO';
   if (n.includes('BARRA')) return 'BARRA';
-  if (n.includes('INSERT')) return 'INSERTO';
+  if (n.includes('INS.')) return 'INSERTO';
   return 'HERRAMIENTA';
 }
 
