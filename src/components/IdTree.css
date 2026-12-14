@@ -1,9 +1,20 @@
-.tree { display: flex; flex-direction: column; gap: 22px; padding: 8px 0 40px; }
-.tree-row { display: flex; align-items: center; }
+.tree { display: flex; flex-direction: column; gap: 18px; padding: 8px 0 40px; overflow-x: auto; }
+
+/* Árbol: cada nodo con sus ramas a la derecha, unidas por líneas */
+.rama { display: flex; align-items: center; }
+.hijos { position: relative; display: flex; flex-direction: column; margin-left: 44px; }
+.hijos::before { content: ''; position: absolute; left: -44px; top: 50%; width: 44px; border-top: 2px solid var(--secundario); }
+.hijo { position: relative; padding: 7px 0 7px 26px; }
+.hijo::before { content: ''; position: absolute; left: 0; top: 50%; width: 26px; border-top: 2px solid var(--secundario); }
+.hijo::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--secundario); }
+.hijo:first-child::after { top: 50%; }
+.hijo:last-child::after { bottom: 50%; }
+.hijo:only-child::after { display: none; }
+.hijos { animation: brotar .22s ease; }
 
 .node {
   border: 1px solid var(--borde); background: var(--panel); color: var(--blanco);
-  border-radius: 14px; padding: 14px 18px; cursor: pointer; text-align: left;
+  border-radius: 14px; padding: 12px 18px; cursor: pointer; text-align: left;
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
 .node:hover { border-color: var(--secundario); box-shadow: 0 0 14px rgba(128, 117, 255, .35); }
@@ -12,10 +23,21 @@
 .node.root small { color: var(--acento); font-weight: 600; letter-spacing: .04em; }
 .node.root.active { border-color: var(--primario); background: rgba(99, 32, 238, .22); }
 
-.branches { display: flex; align-items: center; animation: brotar .25s ease; }
-.links { width: 90px; height: 110px; fill: none; stroke: var(--secundario); stroke-width: 2; }
-.leaves { display: flex; flex-direction: column; gap: 30px; }
-.node.leaf { border-color: var(--secundario); min-width: 230px; }
-.node.leaf:hover { background: var(--primario); border-color: var(--primario); }
+.node.leaf { border-color: var(--secundario); min-width: 230px; white-space: nowrap; }
+.node.leaf:hover, .node.leaf.activo { background: var(--primario); border-color: var(--primario); }
+
+.node.op { display: flex; flex-direction: column; min-width: 130px; border-color: var(--secundario); }
+.node.op small { color: var(--suave); }
+.node.op.activo { background: rgba(99, 32, 238, .3); border-color: var(--primario); }
+
+.node.code { display: flex; flex-direction: column; min-width: 200px; max-width: 280px; padding: 10px 16px; }
+.node.code span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node.code small { color: var(--acento); }
+.node.code:hover { background: var(--primario); border-color: var(--primario); }
+.node.code:hover small { color: var(--blanco); }
+
+.node.nuevo { border-style: dashed; color: var(--acento); border-color: var(--acento); white-space: nowrap; }
+.nota { color: var(--suave); font-size: 13px; padding: 6px 4px; }
+.nota.error { color: var(--acento); }
 
 @keyframes brotar { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CodeViewer from './CodeViewer';
-import { agruparTrabajos, mensajeError } from '../utils';
+import { agruparTrabajos, mensajeError, OPERACIONES } from '../utils';
 
 function NuevoPrograma({ idNumero, onSaved, onCancel }) {
   const [nombre, setNombre] = useState('');
+  const [operacion, setOperacion] = useState('');
   const [tipo, setTipo] = useState('CENTRO');
   const [maquinas, setMaquinas] = useState([]);
   const [maquina, setMaquina] = useState('');
@@ -24,12 +25,12 @@ function NuevoPrograma({ idNumero, onSaved, onCancel }) {
     if (!nombre) setNombre(f.name.replace(/\.[^.]+$/, ''));
   };
   const guardar = async () => {
-    if (!nombre.trim() || !contenido.trim() || !maquina) {
-      setError('Falta el nombre, la máquina o el código.');
+    if (!nombre.trim() || !operacion || !contenido.trim() || !maquina) {
+      setError('Falta el nombre, la operación, la máquina o el código.');
       return;
     }
     try {
-      const nuevoId = await window.api.crearCodigo({ idNumero, nombre: nombre.trim(), tipo, maquina, contenido });
+      const nuevoId = await window.api.crearCodigo({ idNumero, nombre: nombre.trim(), operacion: Number(operacion), tipo, maquina, contenido });
       onSaved(nuevoId);
     } catch (e) { setError('No se pudo guardar: ' + e.message); }
   };
@@ -38,6 +39,10 @@ function NuevoPrograma({ idNumero, onSaved, onCancel }) {
     <div className="panel nuevo-programa">
       <div className="form-inline">
         <input className="input" placeholder="Nombre (OP10 Centro)" value={nombre} onChange={e => setNombre(e.target.value)} />
+        <select className="input op" value={operacion} onChange={e => setOperacion(e.target.value)} title="Operación">
+          <option value="" disabled hidden>OP</option>
+          {OPERACIONES.map(o => <option key={o} value={o}>{o}</option>)}
+        </select>
         <select className="input" value={tipo} onChange={e => setTipo(e.target.value)}>
           <option value="CENTRO">Centro de maquinado</option>
           <option value="TORNO">Torno</option>
@@ -60,13 +65,13 @@ function NuevoPrograma({ idNumero, onSaved, onCancel }) {
   );
 }
 
-export default function CodigoVista({ id, programaInicial, trabajoInicial, onVerFicha }) {
+export default function CodigoVista({ id, programaInicial, trabajoInicial, abrirNuevo, onVerFicha }) {
   const [programas, setProgramas] = useState([]);
   const [activo, setActivo] = useState(programaInicial ?? null);
   const [trabajos, setTrabajos] = useState([]);
   const [trabajoActivoId, setTrabajoActivoId] = useState(trabajoInicial ?? null);
   const [irA, setIrA] = useState(null);
-  const [agregando, setAgregando] = useState(false);
+  const [agregando, setAgregando] = useState(!!abrirNuevo);
   const [error, setError] = useState(null);
   const pendienteIr = useRef(trabajoInicial ?? null);
   const seq = useRef(0);
@@ -125,7 +130,7 @@ export default function CodigoVista({ id, programaInicial, trabajoInicial, onVer
         <div className="tabs">
           {programas.map(p => (
             <button key={p.id} className={`tab ${p.id === activo ? 'on' : ''}`} onClick={() => cambiarPrograma(p.id)}>
-              {p.nombre} <small>{p.maquina ? `Máq. ${p.maquina}` : p.maquina_tipo}</small>
+              {p.nombre} <small>{p.operacion ? `OP ${p.operacion} · ` : ''}{p.maquina ? `Máq. ${p.maquina}` : p.maquina_tipo}</small>
             </button>
           ))}
           <button className="tab mas" onClick={() => setAgregando(true)}>＋ Programa</button>
@@ -150,6 +155,7 @@ export default function CodigoVista({ id, programaInicial, trabajoInicial, onVer
                 {programa.maquina
                   ? <><b>{programa.maquina}</b> · <b>{programa.maquina_modelo}</b></>
                   : <i>no registrada</i>}
+                {programa.operacion && <span className="chip">OP {programa.operacion}</span>}
                 {programa.maquina_tipo && <span className="chip">{programa.maquina_tipo === 'TORNO' ? 'Torno' : 'Centro de maquinado'}</span>}
               </p>
               <p className="ayuda">Click en una línea para seleccionarla; Shift + click para elegir un rango. Click en una línea ya asignada ilumina su trabajo.</p>

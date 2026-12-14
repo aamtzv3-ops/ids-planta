@@ -1,34 +1,126 @@
 import { useState } from 'react';
+import { mensajeError } from '../utils';
 import './IdTree.css';
+
+const fecha = (v) => {
+  if (!v) return '';
+  const d = new Date(v);
+  return isNaN(d) ? '' : d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+// Agrupa los códigos por operación (OP 305, 310…); los que no tienen operación van al final
+function agruparPorOperacion(lista) {
+  const mapa = new Map();
+  for (const p of lista) {
+    const k = p.operacion ?? 'sin';
+    if (!mapa.has(k)) mapa.set(k, []);
+    mapa.get(k).push(p);
+  }
+  return [...mapa.entries()]
+    .sort(([a], [b]) => (a === 'sin') - (b === 'sin') || (a === 'sin' ? 0 : a - b))
+    .map(([op, progs]) => ({ op, progs: progs.sort((x, y) => new Date(x.fecha) - new Date(y.fecha)) }));
+}
+
+// Un nodo con sus ramas desplegadas a la derecha
+function Rama({ nodo, hijos }) {
+  return (
+    <div className="rama">
+      {nodo}
+      {hijos && hijos.length > 0 && (
+        <div className="hijos">
+          {hijos.map(h => <div className="hijo" key={h.key}>{h}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function IdTree({ ids, onOpen }) {
   const [abierto, setAbierto] = useState(null);
+  const [codigoAbierto, setCodigoAbierto] = useState(false);
+  const [opAbierta, setOpAbierta] = useState(null);
+  const [resumen, setResumen] = useState({}); // { [id_numero]: { cargando | lista | error } }
+
+  const cargarResumen = async (idn) => {
+    setResumen(r => ({ ...r, [idn]: { cargando: true } }));
+    try {
+      const lista = await window.api.resumenCodigo(idn);
+      setResumen(r => ({ ...r, [idn]: { lista } }));
+    } catch (e) {
+      setResumen(r => ({ ...r, [idn]: { error: mensajeError(e) } }));
+    }
+  };
+
+  const abrirId = (idn) => {
+    setAbierto(abierto === idn ? null : idn);
+    setCodigoAbierto(false);
+    setOpAbierta(null);
+  };
+
+  const alternarCodigo = (idn) => {
+    const abrir = !codigoAbierto;
+    setCodigoAbierto(abrir);
+    setOpAbierta(null);
+    if (abrir) cargarResumen(idn);
+  };
+
+  const ramasCodigo = (id) => {
+    const r = resumen[id.id_numero] ?? {};
+    if (r.cargando || (!r.lista && !r.error)) return [<span key="c" className="nota">Cargando…</span>];
+    if (r.error) return [<span key="e" className="nota error">{r.error}</span>];
+
+    const ops = agruparPorOperacion(r.lista).map(({ op, progs }) => (
+      <Rama key={`op-${op}`}
+        nodo={
+          <button className={`node op ${opAbierta === op ? 'activo' : ''}`}
+                  onClick={() => setOpAbierta(opAbierta === op ? null : op)}>
+            <span>{op === 'sin' ? 'Sin operación' : `OP ${op}`}</span>
+            <small>{progs.length} código{progs.length === 1 ? '' : 's'}</small>
+          </button>
+        }
+        hijos={opAbierta === op ? progs.map(p => (
+          <button key={`p-${p.id}`} className="node code"
+                  onClick={() => onOpen(id, 'codigo', { programaId: p.id })}>
+            <span>{p.nombre}</span>
+            <small>{fecha(p.fecha)}</small>
+          </button>
+        )) : null} />
+    ));
+
+    ops.push(
+      <button key="nuevo" className="node nuevo" onClick={() => onOpen(id, 'codigo', { abrirNuevo: true })}>
+        ＋ Nuevo código
+      </button>
+    );
+    return ops;
+  };
 
   return (
     <div className="tree">
-      {ids.map(id => (
-        <div key={id.id_numero} className="tree-row">
-          <button
-            className={`node root ${abierto === id.id_numero ? 'active' : ''}`}
-            onClick={() => setAbierto(abierto === id.id_numero ? null : id.id_numero)}>
-            <small>ID {id.id_numero}</small>
-            <span>{id.nombre}</span>
-          </button>
-
-          {abierto === id.id_numero && (
-            <div className="branches">
-              <svg className="links" viewBox="0 0 120 100" preserveAspectRatio="none">
-                <path d="M0 50 C60 50, 60 15, 120 15" />
-                <path d="M0 50 C60 50, 60 85, 120 85" />
-              </svg>
-              <div className="leaves">
-                <button className="node leaf" onClick={() => onOpen(id, 'codigo')}>Código</button>
-                <button className="node leaf" onClick={() => onOpen(id, 'ficha')}>Ficha de herramentación</button>
-              </div>
-            </div>
-          )}
-        </div>
-      ))}
+      {ids.map(id => {
+        const esAbierto = abierto === id.id_numero;
+        return (
+          <Rama key={id.id_numero}
+            nodo={
+              <button className={`node root ${esAbierto ? 'active' : ''}`} onClick={() => abrirId(id.id_numero)}>
+                <small>ID {id.id_numero}</small>
+                <span>{id.nombre}</span>
+              </button>
+            }
+            hijos={esAbierto ? [
+              <Rama key="codigo"
+                nodo={
+                  <button className={`node leaf ${codigoAbierto ? 'activo' : ''}`} onClick={() => alternarCodigo(id.id_numero)}>
+                    Código
+                  </button>
+                }
+                hijos={codigoAbierto ? ramasCodigo(id) : null} />,
+              <button key="ficha" className="node leaf" onClick={() => onOpen(id, 'ficha')}>
+                Ficha de herramentación
+              </button>,
+            ] : null} />
+        );
+      })}
     </div>
   );
 }

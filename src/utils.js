@@ -16,6 +16,7 @@ export function agruparTrabajos(filas) {
 }
 
 export const CATEGORIAS = ['DESBASTE', 'ACABADO', 'RANURADO', 'ROSCADO', 'BARRENADO', 'MACHUELEADO', 'CHAFLAN', 'CAREADO'];
+export const OPERACIONES = [305, 310, 320, 330, 340, 350, 360];
 export const ROLES = ['CONO', 'BARRA', 'INSERTO', 'HERRAMIENTA', 'ENDMILL', 'BROCA', 'MACHUELO', 'ESPECIAL', 'BORING', 'TORNILLO', 'ASIENTO', 'THREADMILL'];
 
 // Quita el prefijo "Error invoking remote method…" que agrega Electron a los errores

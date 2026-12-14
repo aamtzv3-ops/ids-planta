@@ -69,12 +69,12 @@ export default function App() {
         )}
 
         {!actual && (visibles.length
-          ? <IdTree ids={visibles} onOpen={(id, vista) => setActual({ id, vista })} />
+          ? <IdTree ids={visibles} onOpen={(id, vista, extra = {}) => setActual({ id, vista, ...extra })} />
           : !error && <p className="vacio">No hay IDs todavía. Usa "＋ Nuevo ID" para crear el primero.</p>)}
 
         {actual?.vista === 'codigo' && (
-          <CodigoVista key={`c-${actual.programaId}-${actual.trabajoId}`} id={actual.id}
-            programaInicial={actual.programaId} trabajoInicial={actual.trabajoId}
+          <CodigoVista key={`c-${actual.programaId}-${actual.trabajoId}-${actual.abrirNuevo}`} id={actual.id}
+            programaInicial={actual.programaId} trabajoInicial={actual.trabajoId} abrirNuevo={actual.abrirNuevo}
             onVerFicha={(programaId, trabajoId) => setActual({ ...actual, vista: 'ficha', programaId, trabajoId })} />
         )}
         {actual?.vista === 'ficha' && (

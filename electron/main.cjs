@@ -7,6 +7,9 @@ require('dotenv').config();
 const TABLA_CATALOGO = 'catalogoherramientas'; // columnas: Codigo, Descripcion
 const TABLA_MAQUINAS = 'maquinas';             // columnas: Maquina, TipoMaquina
 
+// Operaciones válidas para un programa de código
+const OPERACIONES = [305, 310, 320, 330, 340, 350, 360];
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -30,8 +33,16 @@ ipcMain.handle('ids:list', async () => {
   return rows;
 });
 ipcMain.handle('codigo:list', async (_, idNumero) => {
-  const [rows] = await pool.query('SELECT * FROM programas_codigo WHERE id_numero=?', [idNumero]);
+  const [rows] = await pool.query('SELECT * FROM programas_codigo WHERE id_numero=? ORDER BY operacion IS NULL, operacion, id', [idNumero]);
   return rows;
+});
+
+// Versión ligera (sin el texto del código) para armar el árbol de operaciones
+ipcMain.handle('codigo:resumen', async (_, idNumero) => {
+  const [rows] = await pool.query(
+    'SELECT * FROM programas_codigo WHERE id_numero=? ORDER BY operacion IS NULL, operacion, id', [idNumero]);
+  return rows.map(({ id, nombre, operacion, maquina, maquina_modelo, actualizado, creado }) =>
+    ({ id, nombre, operacion, maquina, maquina_modelo, fecha: actualizado ?? creado ?? null }));
 });
 // Lista los trabajos de UN programa (código) con sus herramientas
 ipcMain.handle('trabajos:list', async (_, idNumero, programaId) => {
@@ -135,14 +146,15 @@ ipcMain.handle('ids:crear', async (_, { numero, nombre }) => {
   await pool.query('INSERT INTO ids (id_numero, nombre) VALUES (?,?)', [numero, nombre]);
   return true;
 });
-ipcMain.handle('codigo:crear', async (_, { idNumero, nombre, tipo, maquina, contenido }) => {
+ipcMain.handle('codigo:crear', async (_, { idNumero, nombre, operacion, tipo, maquina, contenido }) => {
+  if (!OPERACIONES.includes(Number(operacion))) throw new Error('Operación no válida: ' + operacion);
   const [m] = await pool.query(
     `SELECT TipoMaquina FROM ${TABLA_MAQUINAS} WHERE Maquina = ?`, [maquina]);
   if (!m.length) throw new Error('La máquina "' + maquina + '" no existe en la base de datos');
   const [r] = await pool.query(
-    `INSERT INTO programas_codigo (id_numero,nombre,maquina_tipo,maquina,maquina_modelo,contenido)
-     VALUES (?,?,?,?,?,?)`,
-    [idNumero, nombre, tipo, maquina, m[0].TipoMaquina, contenido]);
+    `INSERT INTO programas_codigo (id_numero,nombre,operacion,maquina_tipo,maquina,maquina_modelo,contenido)
+     VALUES (?,?,?,?,?,?,?)`,
+    [idNumero, nombre, Number(operacion), tipo, maquina, m[0].TipoMaquina, contenido]);
   return r.insertId;
 });
 

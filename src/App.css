@@ -99,3 +99,19 @@
 .trabajo-card header .btn.mini { margin: 0; }
 .assign-bar span { color: var(--acento); font-weight: 600; }
 .assign-bar .cancelar { background: transparent; border: 1px solid var(--borde); }
+
+/* Selector de operación (cabe un número de 3 dígitos) */
+.input.op { width: 84px; min-width: 0; }
+
+/* Interruptor "Orden del código" */
+.cab-trabajos { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.cab-trabajos h3 { margin: 0; }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch .pista { position: relative; width: 44px; height: 24px; border-radius: 999px; background: var(--panel-fuerte); border: 1px solid var(--borde); transition: background .2s, border-color .2s; }
+.switch .perilla { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--blanco); transition: transform .2s; }
+.switch input:checked + .pista { background: var(--primario); border-color: var(--primario); }
+.switch input:checked + .pista .perilla { transform: translateX(20px); background: var(--acento); }
+.switch input:focus-visible + .pista { box-shadow: 0 0 0 2px rgba(128, 117, 255, .5); }
+.switch-texto { font-size: 14px; }
+.paso { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--acento); color: var(--fondo); font-size: 12px; font-weight: 700; }

@@ -19,6 +19,7 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
   const [categoria, setCategoria] = useState('DESBASTE');
   const [elegido, setElegido] = useState(trabajoInicial ? String(trabajoInicial) : null);
   const [trabajos, setTrabajos] = useState([]);
+  const [ordenCodigo, setOrdenCodigo] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -45,6 +46,11 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
     }, 300);
     return () => { cancelado = true; clearTimeout(t); };
   }, [texto]);
+
+  // Con el interruptor encendido, las tarjetas siguen el orden en que aparecen en el código
+  const trabajosMostrados = ordenCodigo
+    ? [...trabajos].sort((a, b) => (a.linea_inicio ?? Infinity) - (b.linea_inicio ?? Infinity))
+    : trabajos;
 
   // El destino debe ser un trabajo de ESTE programa; si no existe, se crea uno nuevo
   const destino = elegido && trabajos.some(t => String(t.id) === elegido) ? elegido : 'nuevo';
@@ -89,7 +95,7 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
       <div className="tabs">
         {(programas ?? []).map(p => (
           <button key={p.id} className={`tab ${p.id === programaId ? 'on' : ''}`} onClick={() => cambiarPrograma(p.id)}>
-            {p.nombre} <small>{p.maquina ? `Máq. ${p.maquina}` : p.maquina_tipo}</small>
+            {p.nombre} <small>{p.operacion ? `OP ${p.operacion} · ` : ''}{p.maquina ? `Máq. ${p.maquina}` : p.maquina_tipo}</small>
           </button>
         ))}
       </div>
@@ -144,13 +150,20 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
         </section>
 
         <section className="panel ancho">
-          <h3>Trabajos de este código</h3>
+          <div className="cab-trabajos">
+            <h3>Trabajos de este código</h3>
+            <label className="switch">
+              <input type="checkbox" role="switch" checked={ordenCodigo} onChange={e => setOrdenCodigo(e.target.checked)} />
+              <span className="pista"><span className="perilla" /></span>
+              <span className="switch-texto">Orden del código</span>
+            </label>
+          </div>
           {trabajos.length === 0 && <p className="vacio">Este código todavía no tiene trabajos.</p>}
           <div className="grid-trabajos">
-            {trabajos.map(t => (
+            {trabajosMostrados.map((t, i) => (
               <article key={t.id} className={`trabajo-card ${String(t.id) === destino ? 'destino' : ''}`}>
                 <header>
-                  <strong>{t.categoria} {t.orden}</strong>
+                  <strong>{ordenCodigo && t.linea_inicio && <span className="paso">{i + 1}</span>}{t.categoria} {t.orden}</strong>
                   <small>{t.linea_inicio ? `Código: líneas ${t.linea_inicio}–${t.linea_fin}` : 'Sin código'}</small>
                   <button className="btn ghost mini" title="Eliminar trabajo" onClick={() => eliminar(t)}>✕</button>
                 </header>
