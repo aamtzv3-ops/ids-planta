@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CATEGORIAS, mensajeError } from '../utils';
+import { CATEGORIAS, MAX_NOMBRE_TRABAJO, mensajeError } from '../utils';
 
 export default function CodeViewer({ programa, trabajos, idNumero, trabajoActivoId, irA, onActivar, onSaved }) {
   const lineas = programa.contenido.split('\n');
   const [sel, setSel] = useState(null); // {ini, fin} (índices desde 0)
   const [categoria, setCategoria] = useState('DESBASTE');
+  const [nombre, setNombre] = useState('');
   const [elegido, setElegido] = useState(null); // { para: trabajoActivoId, valor }
   const [error, setError] = useState(null);
   const contRef = useRef(null);
@@ -38,14 +39,14 @@ export default function CodeViewer({ programa, trabajos, idNumero, trabajoActivo
       let trabajoId;
       if (destino === 'nuevo') {
         const r = await window.api.crearTrabajo({
-          idNumero, programaId: programa.id, categoria, lineaInicio, lineaFin, herramientas: [],
+          idNumero, programaId: programa.id, categoria, etiqueta: nombre, lineaInicio, lineaFin, herramientas: [],
         });
         trabajoId = r.id;
       } else {
         trabajoId = Number(destino);
-        await window.api.asignarCodigo({ trabajoId, lineaInicio, lineaFin });
+        await window.api.asignarCodigo({ trabajoId, lineaInicio, lineaFin, etiqueta: nombre });
       }
-      setSel(null); setElegido(null); setError(null);
+      setSel(null); setElegido(null); setNombre(''); setError(null);
       onSaved(trabajoId);
     } catch (e) { setError(mensajeError(e)); }
   };
@@ -64,7 +65,7 @@ export default function CodeViewer({ programa, trabajos, idNumero, trabajoActivo
                  onClick={(e) => clickLinea(i, e)}>
               <span className="num">{n}</span>
               <span>{l}</span>
-              {t && n === t.linea_inicio && <em>{t.categoria} {t.orden}</em>}
+              {t && n === t.linea_inicio && <em>{t.categoria} {t.orden}{t.etiqueta ? ` · ${t.etiqueta}` : ''}</em>}
             </div>
           );
         })}
@@ -77,7 +78,7 @@ export default function CodeViewer({ programa, trabajos, idNumero, trabajoActivo
             <option value="nuevo">Trabajo nuevo</option>
             {trabajos.map(t => (
               <option key={t.id} value={t.id}>
-                {t.categoria} {t.orden}{t.linea_inicio ? ` (mover desde ${t.linea_inicio}–${t.linea_fin})` : ' · sin código'}
+                {t.categoria} {t.orden}{t.etiqueta ? ` – ${t.etiqueta}` : ''}{t.linea_inicio ? ` (mover desde ${t.linea_inicio}–${t.linea_fin})` : ' · sin código'}
               </option>
             ))}
           </select>
@@ -86,6 +87,9 @@ export default function CodeViewer({ programa, trabajos, idNumero, trabajoActivo
               {CATEGORIAS.map(c => <option key={c}>{c}</option>)}
             </select>
           )}
+          <input className="nombre-trabajo" type="text" maxLength={MAX_NOMBRE_TRABAJO} value={nombre}
+                 onChange={e => setNombre(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') asignar(); }}
+                 placeholder="Nombre (opcional)" title={`Para diferenciar qué hace este código (máx. ${MAX_NOMBRE_TRABAJO} caracteres)`} />
           <button onClick={asignar}>Asignar trabajo</button>
           <button className="cancelar" onClick={() => setSel(null)}>Cancelar</button>
         </div>

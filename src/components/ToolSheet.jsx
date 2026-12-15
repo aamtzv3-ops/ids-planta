@@ -133,7 +133,7 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
               <select className="input" value={destino} onChange={e => setElegido(e.target.value)}>
                 <option value="nuevo">Un trabajo nuevo de este código</option>
                 {trabajos.map(t => (
-                  <option key={t.id} value={t.id}>{t.categoria} {t.orden}{t.linea_inicio ? '' : ' · sin código'}</option>
+                  <option key={t.id} value={t.id}>{t.categoria} {t.orden}{t.etiqueta ? ` – ${t.etiqueta}` : ''}{t.linea_inicio ? '' : ' · sin código'}</option>
                 ))}
               </select>
             </label>
@@ -164,6 +164,7 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
               <article key={t.id} className={`trabajo-card ${String(t.id) === destino ? 'destino' : ''}`}>
                 <header>
                   <strong>{ordenCodigo && t.linea_inicio && <span className="paso">{i + 1}</span>}{t.categoria} {t.orden}</strong>
+                  {t.etiqueta && <span className="nombre-trabajo-txt">{t.etiqueta}</span>}
                   <small>{t.linea_inicio ? `Código: líneas ${t.linea_inicio}–${t.linea_fin}` : 'Sin código'}</small>
                   <button className="btn ghost mini" title="Eliminar trabajo" onClick={() => eliminar(t)}>✕</button>
                 </header>

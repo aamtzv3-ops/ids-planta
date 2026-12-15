@@ -182,6 +182,7 @@ export default function CodigoVista({ id, programaInicial, trabajoInicial, abrir
                 <button className="btn ghost mini" title="Eliminar trabajo"
                         onClick={(e) => { e.stopPropagation(); eliminar(t); }}>✕</button>
               </div>
+              {t.etiqueta && <span className="nombre-trabajo-txt">{t.etiqueta}</span>}
               <small>{t.linea_inicio ? `Líneas ${t.linea_inicio}–${t.linea_fin}` : 'Sin código: selecciona sus líneas en el programa'}</small>
               {esActivo ? (
                 <div className="herr-lista">

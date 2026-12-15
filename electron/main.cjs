@@ -67,6 +67,9 @@ ipcMain.handle('trabajos:list', async (_, idNumero, programaId) => {
   return rows;
 });
 
+// Nombre opcional del trabajo (máx. 25 caracteres); vacío = sin nombre
+const nombreTrabajo = (t) => String(t ?? '').trim().slice(0, 25) || null;
+
 // Devuelve "DESBASTE 1" si las líneas chocan con otro trabajo del mismo programa
 async function trabajoEnConflicto(conn, programaId, ini, fin, excluirId = 0) {
   const [r] = await conn.query(
@@ -77,7 +80,7 @@ async function trabajoEnConflicto(conn, programaId, ini, fin, excluirId = 0) {
   return r[0] ? `${r[0].categoria} ${r[0].orden}` : null;
 }
 
-ipcMain.handle('trabajos:crear', async (_, { idNumero, programaId, categoria, lineaInicio, lineaFin, herramientas }) => {
+ipcMain.handle('trabajos:crear', async (_, { idNumero, programaId, categoria, etiqueta, lineaInicio, lineaFin, herramientas }) => {
   if (!programaId) throw new Error('Elige primero el programa (código) al que pertenece el trabajo');
   const conn = await pool.getConnection();
   try {
@@ -91,8 +94,8 @@ ipcMain.handle('trabajos:crear', async (_, { idNumero, programaId, categoria, li
       'SELECT COALESCE(MAX(orden),0)+1 AS sig FROM trabajos WHERE programa_id=? AND categoria=?',
       [programaId, categoria]);
     const [r] = await conn.query(
-      'INSERT INTO trabajos (id_numero,categoria,orden,programa_id,linea_inicio,linea_fin) VALUES (?,?,?,?,?,?)',
-      [idNumero, categoria, sig, programaId, lineaInicio ?? null, lineaFin ?? null]);
+      'INSERT INTO trabajos (id_numero,categoria,orden,etiqueta,programa_id,linea_inicio,linea_fin) VALUES (?,?,?,?,?,?,?)',
+      [idNumero, categoria, sig, nombreTrabajo(etiqueta), programaId, lineaInicio ?? null, lineaFin ?? null]);
     for (const h of herramientas ?? [])
       await conn.query('INSERT INTO trabajo_herramientas (trabajo_id,herramienta_codigo,rol) VALUES (?,?,?)',
         [r.insertId, h.codigo, h.rol]);
@@ -102,12 +105,14 @@ ipcMain.handle('trabajos:crear', async (_, { idNumero, programaId, categoria, li
 });
 
 // Asigna (o mueve) un rango de líneas de código a un trabajo que ya existe
-ipcMain.handle('trabajos:asignarCodigo', async (_, { trabajoId, lineaInicio, lineaFin }) => {
+ipcMain.handle('trabajos:asignarCodigo', async (_, { trabajoId, lineaInicio, lineaFin, etiqueta }) => {
   const [t] = await pool.query('SELECT programa_id FROM trabajos WHERE id=?', [trabajoId]);
   if (!t.length || !t[0].programa_id) throw new Error('El trabajo no pertenece a ningún programa');
   const choque = await trabajoEnConflicto(pool, t[0].programa_id, lineaInicio, lineaFin, trabajoId);
   if (choque) throw new Error(`Esas líneas ya pertenecen a ${choque}`);
-  await pool.query('UPDATE trabajos SET linea_inicio=?, linea_fin=? WHERE id=?', [lineaInicio, lineaFin, trabajoId]);
+  // Si se escribió un nombre se actualiza; si se deja vacío se conserva el que ya tenía
+  await pool.query('UPDATE trabajos SET linea_inicio=?, linea_fin=?, etiqueta=COALESCE(?, etiqueta) WHERE id=?',
+    [lineaInicio, lineaFin, nombreTrabajo(etiqueta), trabajoId]);
   return true;
 });
 

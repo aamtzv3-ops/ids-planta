@@ -115,3 +115,9 @@
 .switch input:focus-visible + .pista { box-shadow: 0 0 0 2px rgba(128, 117, 255, .5); }
 .switch-texto { font-size: 14px; }
 .paso { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--acento); color: var(--fondo); font-size: 12px; font-weight: 700; }
+
+/* Nombre del trabajo (máx. 25 caracteres) */
+.assign-bar .nombre-trabajo { width: 190px; background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px; }
+.assign-bar .nombre-trabajo:focus { outline: none; border-color: var(--secundario); box-shadow: 0 0 0 2px rgba(128, 117, 255, .3); }
+.nombre-trabajo-txt { display: block; color: var(--acento); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.trabajo-card header .nombre-trabajo-txt { display: inline; margin-left: 8px; }
