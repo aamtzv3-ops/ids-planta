@@ -103,7 +103,10 @@ export default function IdTree({ ids, onOpen }) {
           <Rama key={id.id_numero}
             nodo={
               <button className={`node root ${esAbierto ? 'active' : ''}`} onClick={() => abrirId(id.id_numero)}>
-                <small>ID {id.id_numero}</small>
+                <div className="id-linea">
+                  <small>ID {id.id_numero}</small>
+                  {id.metal && <span className="chip">{id.metal}</span>}
+                </div>
                 <span>{id.nombre}</span>
               </button>
             }

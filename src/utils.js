@@ -17,6 +17,7 @@ export function agruparTrabajos(filas) {
 
 export const CATEGORIAS = ['DESBASTE', 'ACABADO', 'RANURADO', 'ROSCADO', 'BARRENADO', 'MACHUELEADO', 'CHAFLAN', 'CAREADO'];
 export const MAX_NOMBRE_TRABAJO = 25;
+export const METALES = ['BRONCE', 'ALUMINIO', 'HIERRO'];
 export const OPERACIONES = [305, 310, 320, 330, 340, 350, 360];
 export const ROLES = ['CONO', 'BARRA', 'INSERTO', 'HERRAMIENTA', 'ENDMILL', 'BROCA', 'MACHUELO', 'ESPECIAL', 'BORING', 'TORNILLO', 'ASIENTO', 'THREADMILL'];
 

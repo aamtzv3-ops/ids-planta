@@ -7,6 +7,9 @@ require('dotenv').config();
 const TABLA_CATALOGO = 'catalogoherramientas'; // columnas: Codigo, Descripcion
 const TABLA_MAQUINAS = 'maquinas';             // columnas: Maquina, TipoMaquina
 
+// Metales válidos (para los IDs y para las condiciones de corte)
+const METALES = ['BRONCE', 'ALUMINIO', 'HIERRO'];
+
 // Operaciones válidas para un programa de código
 const OPERACIONES = [305, 310, 320, 330, 340, 350, 360];
 
@@ -29,7 +32,7 @@ function createWindow() {
 app.whenReady().then(createWindow);
 
 ipcMain.handle('ids:list', async () => {
-  const [rows] = await pool.query('SELECT id_numero, nombre FROM ids ORDER BY id_numero');
+  const [rows] = await pool.query('SELECT id_numero, nombre, metal FROM ids ORDER BY id_numero');
   return rows;
 });
 ipcMain.handle('codigo:list', async (_, idNumero) => {
@@ -147,8 +150,9 @@ ipcMain.handle('maquinas:list', async () => {
 });
 
 
-ipcMain.handle('ids:crear', async (_, { numero, nombre }) => {
-  await pool.query('INSERT INTO ids (id_numero, nombre) VALUES (?,?)', [numero, nombre]);
+ipcMain.handle('ids:crear', async (_, { numero, nombre, metal }) => {
+  if (!METALES.includes(metal)) throw new Error('Elige el metal del ID');
+  await pool.query('INSERT INTO ids (id_numero, nombre, metal) VALUES (?,?,?)', [numero, nombre, metal]);
   return true;
 });
 ipcMain.handle('codigo:crear', async (_, { idNumero, nombre, operacion, tipo, maquina, contenido }) => {
@@ -168,4 +172,113 @@ ipcMain.handle('trabajos:agregarHerramientas', async (_, { trabajoId, herramient
     await pool.query('INSERT INTO trabajo_herramientas (trabajo_id,herramienta_codigo,rol) VALUES (?,?,?)',
       [trabajoId, h.codigo, h.rol]);
   return true;
+});
+
+// ---------- Catálogo: alta y edición de herramientas ----------
+ipcMain.handle('herramientas:existe', async (_, codigo) => {
+  const c = String(codigo ?? '').trim();
+  if (!c) return null;
+  const [r] = await pool.query(
+    `SELECT TRIM(Descripcion) AS nombre FROM ${TABLA_CATALOGO} WHERE TRIM(Codigo) = ? LIMIT 1`, [c]);
+  return r.length ? r[0].nombre : null;
+});
+
+function validarHerramienta(codigo, descripcion) {
+  const c = String(codigo ?? '').trim().toUpperCase();
+  const d = String(descripcion ?? '').trim();
+  if (!c || !d) throw new Error('Falta el código o el nombre de la herramienta');
+  if (/\s/.test(c)) throw new Error('El código no debe llevar espacios');
+  if (c.length > 50) throw new Error('El código admite máximo 50 caracteres');
+  if (d.length > 255) throw new Error('El nombre admite máximo 255 caracteres');
+  return { c, d };
+}
+
+ipcMain.handle('herramientas:crear', async (_, { codigo, descripcion }) => {
+  const { c, d } = validarHerramienta(codigo, descripcion);
+  const [ya] = await pool.query(
+    `SELECT TRIM(Descripcion) AS nombre FROM ${TABLA_CATALOGO} WHERE TRIM(Codigo) = ? LIMIT 1`, [c]);
+  if (ya.length) throw new Error(`Ya está dada de alta: ${c} – ${ya[0].nombre}`);
+  try {
+    await pool.query(`INSERT INTO ${TABLA_CATALOGO} (Codigo, Descripcion) VALUES (?, ?)`, [c, d]);
+  } catch (e) {
+    if (e.code === 'ER_DUP_ENTRY') throw new Error(`Ya está dada de alta: ${c}`);
+    throw e;
+  }
+  return { codigo: c };
+});
+
+ipcMain.handle('herramientas:editar', async (_, { codigo, descripcion }) => {
+  const { c, d } = validarHerramienta(codigo, descripcion);
+  const [r] = await pool.query(
+    `UPDATE ${TABLA_CATALOGO} SET Descripcion = ? WHERE TRIM(Codigo) = ?`, [d, c]);
+  if (!r.affectedRows) throw new Error(`La herramienta ${c} no existe en el catálogo`);
+  return true;
+});
+
+// ---------- Condiciones de corte (una fila por herramienta, todos los campos opcionales) ----------
+// clave: [nombre, decimales permitidos]
+const CAMPOS_COND = {
+  sfm_min: ['Velocidad de corte mínima (SFM)', 0],
+  sfm_max: ['Velocidad de corte máxima (SFM)', 0],
+  ipr_min: ['Avance mínimo (IPR)', 5],
+  ipr_max: ['Avance máximo (IPR)', 5],
+  ipt_min: ['Avance mínimo por diente (IPT)', 5],
+  ipt_max: ['Avance máximo por diente (IPT)', 5],
+  ap_min: ['Profundidad de corte mínima (AP)', 5],
+  ap_max: ['Profundidad de corte máxima (AP)', 5],
+  diametro: ['Diámetro de la herramienta', 3],
+};
+
+function numeroCond(valor, nombre, dec) {
+  if (valor === null || valor === undefined || String(valor).trim() === '') return null;
+  const t = String(valor).trim().replace(',', '.');
+  const re = dec === 0 ? /^\d{1,9}$/ : new RegExp(`^\\d{1,${10 - dec}}(\\.\\d{1,${dec}})?$`);
+  if (!re.test(t)) throw new Error(`${nombre}: valor no válido (${dec === 0 ? 'solo números enteros' : `hasta ${dec} decimales`})`);
+  return t;
+}
+
+function validarMetal(metal) {
+  if (!METALES.includes(metal)) throw new Error('Elige el metal de las condiciones de corte');
+  return metal;
+}
+
+// Metales para los que esta herramienta ya tiene condiciones guardadas
+ipcMain.handle('condiciones:resumen', async (_, codigo) => {
+  const [r] = await pool.query('SELECT metal FROM condiciones_corte WHERE herramienta_codigo = ?', [String(codigo ?? '').trim()]);
+  return r.map(x => x.metal);
+});
+
+ipcMain.handle('condiciones:get', async (_, codigo, metal) => {
+  const [r] = await pool.query(
+    'SELECT * FROM condiciones_corte WHERE herramienta_codigo = ? AND metal = ?',
+    [String(codigo ?? '').trim(), validarMetal(metal)]);
+  return r[0] ?? null;
+});
+
+ipcMain.handle('condiciones:guardar', async (_, { codigo, metal, valores }) => {
+  const c = String(codigo ?? '').trim();
+  validarMetal(metal);
+  const [existe] = await pool.query(`SELECT 1 FROM ${TABLA_CATALOGO} WHERE TRIM(Codigo) = ? LIMIT 1`, [c]);
+  if (!existe.length) throw new Error(`La herramienta ${c} no existe en el catálogo`);
+
+  const claves = Object.keys(CAMPOS_COND);
+  const v = {};
+  for (const k of claves) v[k] = numeroCond(valores?.[k], CAMPOS_COND[k][0], CAMPOS_COND[k][1]);
+  for (const base of ['sfm', 'ipr', 'ipt', 'ap']) {
+    const mn = v[`${base}_min`], mx = v[`${base}_max`];
+    if (mn !== null && mx !== null && Number(mn) > Number(mx))
+      throw new Error(`${CAMPOS_COND[`${base}_min`][0]}: el mínimo no puede ser mayor que el máximo`);
+  }
+
+  // Todo vacío = quitar las condiciones de esa herramienta para ese metal
+  if (claves.every(k => v[k] === null)) {
+    await pool.query('DELETE FROM condiciones_corte WHERE herramienta_codigo = ? AND metal = ?', [c, metal]);
+    return { eliminado: true };
+  }
+  await pool.query(
+    `INSERT INTO condiciones_corte (herramienta_codigo, metal, ${claves.join(',')})
+     VALUES (?, ?, ${claves.map(() => '?').join(',')})
+     ON DUPLICATE KEY UPDATE ${claves.map(k => `${k} = VALUES(${k})`).join(', ')}`,
+    [c, metal, ...claves.map(k => v[k])]);
+  return { guardado: true };
 });

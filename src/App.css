@@ -121,3 +121,45 @@
 .assign-bar .nombre-trabajo:focus { outline: none; border-color: var(--secundario); box-shadow: 0 0 0 2px rgba(128, 117, 255, .3); }
 .nombre-trabajo-txt { display: block; color: var(--acento); font-size: 13px; font-weight: 600; line-height: 1.3; }
 .trabajo-card header .nombre-trabajo-txt { display: inline; margin-left: 8px; }
+
+/* Logo del encabezado (vuelve al menú) */
+.logo { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.logo:hover span { filter: brightness(1.2); }
+.topbar .crumbs { margin-left: 8px; }
+
+/* Menú principal: cuadros grandes al centro */
+.menu { display: flex; justify-content: center; align-items: stretch; gap: 32px; flex-wrap: wrap; margin-top: 9vh; }
+.menu-card { width: 280px; min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 28px 22px; text-align: center; background: var(--panel); border: 1px solid var(--borde); border-radius: 22px; cursor: pointer;
+  color: var(--blanco); transition: border-color .2s, background .2s, box-shadow .2s, transform .2s; }
+.menu-card svg { width: 112px; height: 112px; color: var(--acento); transition: color .2s, transform .2s; }
+.menu-card h2 { margin: 6px 0 0; font-size: 22px; }
+.menu-card small { color: var(--suave); font-size: 13px; }
+.menu-card:hover { border-color: var(--primario); background: rgba(99, 32, 238, .2); box-shadow: 0 0 22px rgba(99, 32, 238, .4); transform: translateY(-3px); }
+.menu-card:hover svg { color: var(--blanco); transform: scale(1.05); }
+
+/* Herramientas: alta y condiciones de corte */
+.herr-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+.campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 13px; color: var(--suave); }
+.campo-in { display: flex; align-items: center; gap: 8px; }
+.campo-in .input { flex: 1; }
+.campo-in em { font-style: normal; color: var(--acento); font-weight: 600; min-width: 34px; font-size: 12px; }
+.campo > .input { color: var(--blanco); }
+.input.mono { font-family: var(--mono); }
+.input.ancho-total { width: 100%; }
+.input[readonly] { opacity: .65; }
+.lista-herr li.elegida { background: rgba(99, 32, 238, .3); }
+.herr-elegida { display: flex; flex-direction: column; padding: 10px 14px; border-left: 3px solid var(--acento); background: var(--panel); border-radius: 8px; margin-bottom: 8px; }
+.herr-elegida b { color: var(--acento); }
+.herr-elegida small { color: var(--suave); margin-top: 2px; }
+.cond-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.cond-grid.cargando { opacity: .5; pointer-events: none; }
+.cond-grupo { border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px 2px; background: var(--fondo); }
+.cond-grupo h4 { margin: 0 0 10px; font-size: 14px; color: var(--secundario); }
+.cond-grupo h4 small { color: var(--suave); font-weight: 400; }
+.aviso-ok { background: rgba(118, 231, 205, .14); border: 1px solid var(--acento); color: var(--acento); border-radius: 10px; padding: 10px 14px; margin-top: 12px; }
+@media (max-width: 1000px) { .herr-layout, .cond-grid { grid-template-columns: 1fr; } }
+
+/* Metal (IDs y condiciones de corte) */
+.input.metal { width: 150px; }
+.id-linea { display: flex; align-items: center; gap: 10px; }

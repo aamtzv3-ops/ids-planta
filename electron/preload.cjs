@@ -12,5 +12,11 @@ contextBridge.exposeInMainWorld('api', {
   quitarHerramienta: (thId) => ipcRenderer.invoke('trabajos:quitarHerramienta', thId),
   resumenCodigo: (id) => ipcRenderer.invoke('codigo:resumen', id),
   listMaquinas: () => ipcRenderer.invoke('maquinas:list'),
+  existeHerramienta: (c) => ipcRenderer.invoke('herramientas:existe', c),
+  crearHerramienta: (d) => ipcRenderer.invoke('herramientas:crear', d),
+  editarHerramienta: (d) => ipcRenderer.invoke('herramientas:editar', d),
+  getCondiciones: (c, metal) => ipcRenderer.invoke('condiciones:get', c, metal),
+  metalesConCondiciones: (c) => ipcRenderer.invoke('condiciones:resumen', c),
+  guardarCondiciones: (d) => ipcRenderer.invoke('condiciones:guardar', d),
   buscarHerramientas: (t) => ipcRenderer.invoke('herramientas:buscar', t),
 });
