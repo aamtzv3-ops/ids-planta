@@ -165,9 +165,11 @@ export default function ToolSheet({ id, programaInicial, trabajoInicial, onVerEn
                 <header>
                   <strong>{ordenCodigo && t.linea_inicio && <span className="paso">{i + 1}</span>}{t.categoria} {t.orden}</strong>
                   {t.etiqueta && <span className="nombre-trabajo-txt">{t.etiqueta}</span>}
-                  <small>{t.linea_inicio ? `Código: líneas ${t.linea_inicio}–${t.linea_fin}` : 'Sin código'}</small>
                   <button className="btn ghost mini" title="Eliminar trabajo" onClick={() => eliminar(t)}>✕</button>
                 </header>
+                <strong>
+                  <small>{t.linea_inicio ? `Código: líneas ${t.linea_inicio}–${t.linea_fin}` : 'Sin código'}</small>
+                </strong>
                 {t.herramientas.length === 0 && <small className="vacio">Sin herramientas</small>}
                 {t.herramientas.map(h => (
                   <div key={h.thId} className="herr-fila">

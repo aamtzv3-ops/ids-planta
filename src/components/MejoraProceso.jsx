@@ -50,22 +50,22 @@ function TablaMejora({ nombre, datos, seleccionada, onSeleccionar, onCampo, onMo
         <table>
           <thead>
             <tr>
-              <th>Minuto en video<small>mm:ss</small></th>
+              <th>Min. en video<small>mm:ss</small></th>
               <th>Herramienta</th>
               <th>Trabajo</th>
               <th>Duración<small>s</small></th>
-              <th>Cambio de herramienta<small>s</small></th>
-              <th>Velocidad de corte SFM<small>mín - máx</small></th>
-              <th>Velocidad de corte SFM actual</th>
+              <th>Cambio<small>s</small></th>
+              <th>Velocidad SFM<small>mín - máx</small></th>
+              <th>Velocidad SFM actual</th>
               <th>Avance IPR<small>mín - máx</small><small>IPT × dientes (Z)</small></th>
               <th>Avance IPR actual</th>
-              <th>Profundidad de corte AP<small>mín - máx</small></th>
-              <th>Pasadas reales</th>
+              <th>Profundidad AP<small>mín - máx</small></th>
+              <th>Pasadas</th>
               <th>Diámetro<small>in</small></th>
               <th>RPM</th>
               <th>VF<small>in/min</small></th>
               <th>LC<small>in</small></th>
-              <th>Tiempo de maquinado<small>s</small></th>
+              <th>Tiempo maquinado<small>s</small></th>
               <th />
             </tr>
           </thead>
