@@ -37,7 +37,7 @@ function Rama({ nodo, hijos }) {
 
 export default function IdTree({ ids, onOpen }) {
   const [abierto, setAbierto] = useState(null);
-  const [codigoAbierto, setCodigoAbierto] = useState(false);
+  const [rama, setRama] = useState(null); // 'codigo' | 'mejora'
   const [opAbierta, setOpAbierta] = useState(null);
   const [resumen, setResumen] = useState({}); // { [id_numero]: { cargando | lista | error } }
 
@@ -53,18 +53,19 @@ export default function IdTree({ ids, onOpen }) {
 
   const abrirId = (idn) => {
     setAbierto(abierto === idn ? null : idn);
-    setCodigoAbierto(false);
+    setRama(null);
     setOpAbierta(null);
   };
 
-  const alternarCodigo = (idn) => {
-    const abrir = !codigoAbierto;
-    setCodigoAbierto(abrir);
+  const alternarRama = (idn, cual) => {
+    const abrir = rama !== cual;
+    setRama(abrir ? cual : null);
     setOpAbierta(null);
     if (abrir) cargarResumen(idn);
   };
 
-  const ramasCodigo = (id) => {
+  // Operaciones -> códigos de esa operación. "vista" decide a qué pantalla lleva cada código.
+  const ramasProgramas = (id, vista) => {
     const r = resumen[id.id_numero] ?? {};
     if (r.cargando || (!r.lista && !r.error)) return [<span key="c" className="nota">Cargando…</span>];
     if (r.error) return [<span key="e" className="nota error">{r.error}</span>];
@@ -80,18 +81,20 @@ export default function IdTree({ ids, onOpen }) {
         }
         hijos={opAbierta === op ? progs.map(p => (
           <button key={`p-${p.id}`} className="node code"
-                  onClick={() => onOpen(id, 'codigo', { programaId: p.id })}>
+                  onClick={() => onOpen(id, vista, { programaId: p.id })}>
             <span>{p.nombre}</span>
             <small>{fecha(p.fecha)}</small>
           </button>
         )) : null} />
     ));
 
-    ops.push(
-      <button key="nuevo" className="node nuevo" onClick={() => onOpen(id, 'codigo', { abrirNuevo: true })}>
-        ＋ Nuevo código
-      </button>
-    );
+    if (vista === 'codigo') {
+      ops.push(
+        <button key="nuevo" className="node nuevo" onClick={() => onOpen(id, 'codigo', { abrirNuevo: true })}>
+          ＋ Nuevo código
+        </button>
+      );
+    }
     return ops;
   };
 
@@ -113,14 +116,21 @@ export default function IdTree({ ids, onOpen }) {
             hijos={esAbierto ? [
               <Rama key="codigo"
                 nodo={
-                  <button className={`node leaf ${codigoAbierto ? 'activo' : ''}`} onClick={() => alternarCodigo(id.id_numero)}>
+                  <button className={`node leaf ${rama === 'codigo' ? 'activo' : ''}`} onClick={() => alternarRama(id.id_numero, 'codigo')}>
                     Código
                   </button>
                 }
-                hijos={codigoAbierto ? ramasCodigo(id) : null} />,
+                hijos={rama === 'codigo' ? ramasProgramas(id, 'codigo') : null} />,
               <button key="ficha" className="node leaf" onClick={() => onOpen(id, 'ficha')}>
                 Ficha de herramentación
               </button>,
+              <Rama key="mejora"
+                nodo={
+                  <button className={`node leaf ${rama === 'mejora' ? 'activo' : ''}`} onClick={() => alternarRama(id.id_numero, 'mejora')}>
+                    Mejora de proceso
+                  </button>
+                }
+                hijos={rama === 'mejora' ? ramasProgramas(id, 'mejora') : null} />,
             ] : null} />
         );
       })}

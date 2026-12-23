@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('api', {
   quitarHerramienta: (thId) => ipcRenderer.invoke('trabajos:quitarHerramienta', thId),
   resumenCodigo: (id) => ipcRenderer.invoke('codigo:resumen', id),
   listMaquinas: () => ipcRenderer.invoke('maquinas:list'),
+  getMejora: (programaId) => ipcRenderer.invoke('mejora:get', programaId),
+  guardarMejora: (d) => ipcRenderer.invoke('mejora:guardar', d),
   existeHerramienta: (c) => ipcRenderer.invoke('herramientas:existe', c),
   crearHerramienta: (d) => ipcRenderer.invoke('herramientas:crear', d),
   editarHerramienta: (d) => ipcRenderer.invoke('herramientas:editar', d),

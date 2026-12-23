@@ -5,6 +5,7 @@ import ToolSheet from './components/ToolSheet';
 import MenuCards from './components/MenuCards';
 import AgregarHerramienta from './components/AgregarHerramienta';
 import CondicionesCorte from './components/CondicionesCorte';
+import MejoraProceso from './components/MejoraProceso';
 import { METALES } from './utils';
 import { IconoMaquinado, IconoInserto, IconoLlave, IconoAgregar, IconoCondiciones } from './components/iconos';
 import './App.css';
@@ -68,7 +69,7 @@ export default function App() {
             <strong>ID {actual.id.id_numero}</strong>
             {actual.id.metal && <span className="chip">{actual.id.metal}</span>}
             <span>{actual.id.nombre}</span>
-            <span className="chip">{actual.vista === 'codigo' ? 'Código' : 'Ficha de herramentación'}</span>
+            <span className="chip">{{ codigo: 'Código', ficha: 'Ficha de herramentación', mejora: 'Mejora de proceso' }[actual.vista]}</span>
           </nav>
         ) : (
           <>
@@ -131,6 +132,9 @@ export default function App() {
           <CodigoVista key={`c-${actual.programaId}-${actual.trabajoId}-${actual.abrirNuevo}`} id={actual.id}
             programaInicial={actual.programaId} trabajoInicial={actual.trabajoId} abrirNuevo={actual.abrirNuevo}
             onVerFicha={(programaId, trabajoId) => setActual({ ...actual, vista: 'ficha', programaId, trabajoId })} />
+        )}
+        {pantalla === 'procesos' && actual?.vista === 'mejora' && (
+          <MejoraProceso key={actual.programaId} id={actual.id} programaId={actual.programaId} />
         )}
         {pantalla === 'procesos' && actual?.vista === 'ficha' && (
           <ToolSheet key={`f-${actual.programaId}-${actual.trabajoId}`} id={actual.id}

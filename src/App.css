@@ -163,3 +163,61 @@
 /* Metal (IDs y condiciones de corte) */
 .input.metal { width: 150px; }
 .id-linea { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- Mejora de proceso ---------- */
+.mejora { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+.mejora-izq { position: sticky; top: 12px; max-height: calc(100vh - 110px); overflow-y: auto; }
+.mejora-izq .trabajo.fijo { cursor: default; padding: 10px 0; margin: 0; border-bottom: 1px solid var(--borde); display: flex; flex-direction: column; gap: 2px; }
+.mejora-izq .trabajo.fijo:last-child { border: 0; }
+.mejora-izq .herr-fila { padding: 5px 0; }
+.mejora-izq .herr-fila > span:nth-child(2) { flex: 1; min-width: 0; }
+.destino-tabla { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; font-size: 13px; color: var(--suave); }
+.destino-tabla .tab { border-radius: 8px; padding: 4px 10px; font-size: 12px; }
+.mejora-der { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.resumen-mejora { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 10px 16px; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; font-size: 14px; }
+.resumen-mejora > div { display: flex; align-items: center; gap: 8px; }
+.resumen-mejora span { color: var(--suave); }
+.resumen-mejora b { color: var(--blanco); }
+.resumen-mejora em { font-style: normal; color: var(--secundario); }
+.resumen-mejora .ahorro { color: var(--acento); margin-left: 6px; }
+.resumen-mejora .sobre { color: var(--secundario); margin-left: 6px; }
+.guardado { margin-left: auto; color: var(--suave); }
+.guardado.error { color: var(--acento); }
+
+.mtabla { border: 1px solid var(--borde); border-radius: 14px; background: var(--panel); overflow: hidden; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.mtabla.sel { border-color: var(--primario); box-shadow: 0 0 14px rgba(99, 32, 238, .4); }
+.mtabla-cab { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--borde); }
+.mtabla-cab h3 { margin: 0; }
+.mtabla-cab .fin { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); }
+.mtabla-scroll { overflow: auto; max-height: calc(50vh - 120px); min-height: 90px; }
+.mtabla table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 12.5px; }
+.mtabla th { position: sticky; top: 0; z-index: 2; background: #2c2327; color: var(--blanco); font-weight: 600; text-align: center; padding: 7px 8px; border-bottom: 1px solid var(--borde); border-right: 1px solid var(--borde); vertical-align: bottom; line-height: 1.25; }
+.mtabla th small { display: block; color: var(--acento); font-weight: 500; font-size: 11px; }
+.mtabla td { padding: 4px 6px; border-bottom: 1px solid var(--borde); border-right: 1px solid var(--borde); text-align: center; vertical-align: middle; }
+.mtabla td.txt { text-align: left; max-width: 220px; }
+.mtabla td.txt small { display: block; color: var(--suave); font-size: 11px; }
+.mtabla td.rango { color: var(--secundario); white-space: nowrap; }
+.mtabla td.calc { font-family: var(--mono); color: var(--acento); white-space: nowrap; }
+.mtabla td.calc.fuerte { font-weight: 700; }
+.mtabla td.calc.negativa { color: var(--blanco); background: rgba(99, 32, 238, .5); }
+.mtabla td.vacio { text-align: center; padding: 18px; }
+.mtabla tfoot td { position: sticky; bottom: 0; background: #2c2327; font-weight: 600; text-align: right; }
+.mtabla td.acciones { white-space: nowrap; }
+.mtabla td.acciones button { background: transparent; border: 1px solid var(--borde); border-radius: 6px; width: 24px; height: 24px; cursor: pointer; font-size: 11px; }
+.mtabla td.acciones button:hover:not(:disabled) { border-color: var(--secundario); color: var(--secundario); }
+.mtabla td.acciones button:disabled { opacity: .3; cursor: default; }
+
+.celda { background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px; padding: 4px 6px; text-align: center; font-family: var(--mono); font-size: 12.5px; width: 80px; }
+.celda.corta { width: 62px; }
+.celda.media { width: 84px; }
+.celda:focus { outline: none; border-color: var(--secundario); box-shadow: 0 0 0 2px rgba(128, 117, 255, .3); }
+.celda.invalido { border-color: var(--primario); background: rgba(99, 32, 238, .35); }
+
+@media (max-width: 1100px) { .mejora { grid-template-columns: 1fr; } .mejora-izq { position: static; max-height: none; } }
+
+/* IPR calculado con IPT × número de dientes */
+.mtabla td.rango .desde-ipt { color: var(--acento); font-weight: 600; }
+.mtabla select.dientes { display: block; margin: 3px auto 0; background: var(--fondo); border: 1px solid var(--borde); border-radius: 6px; padding: 1px 4px; font-size: 12px; width: 52px; cursor: pointer; }
+.mtabla select.dientes:focus { outline: none; border-color: var(--secundario); }
+.mtabla .ipt-origen { display: block; color: var(--suave); font-size: 10.5px; margin-top: 2px; }

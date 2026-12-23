@@ -282,3 +282,26 @@ ipcMain.handle('condiciones:guardar', async (_, { codigo, metal, valores }) => {
     [c, metal, ...claves.map(k => v[k])]);
   return { guardado: true };
 });
+
+// ---------- Mejora de proceso: las 2 tablas (actual / mejorada) de cada código ----------
+const TABLAS_MEJORA = ['ACTUAL', 'MEJORADA'];
+
+ipcMain.handle('mejora:get', async (_, programaId) => {
+  const [r] = await pool.query('SELECT tabla, datos FROM mejora_proceso WHERE programa_id = ?', [programaId]);
+  const salida = {};
+  for (const f of r) {
+    try { salida[f.tabla] = JSON.parse(f.datos); } catch { salida[f.tabla] = null; }
+  }
+  return salida;
+});
+
+ipcMain.handle('mejora:guardar', async (_, { programaId, tabla, datos }) => {
+  if (!TABLAS_MEJORA.includes(tabla)) throw new Error('Tabla no válida: ' + tabla);
+  const json = JSON.stringify(datos ?? { filas: [], fin: '' });
+  if (json.length > 2000000) throw new Error('La tabla es demasiado grande para guardarse');
+  await pool.query(
+    `INSERT INTO mejora_proceso (programa_id, tabla, datos) VALUES (?, ?, ?)
+     ON DUPLICATE KEY UPDATE datos = VALUES(datos)`, [programaId, tabla, json]);
+  return true;
+});
+
